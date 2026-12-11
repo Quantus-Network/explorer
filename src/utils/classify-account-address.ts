@@ -1,4 +1,7 @@
-import type { AccountType } from '@/constants/account-types';
+import type {
+  AccountAddressType,
+  AccountRole
+} from '@/constants/account-types';
 
 export interface AccountAddressClassification {
   isHighSecurity: boolean;
@@ -9,20 +12,37 @@ export interface AccountAddressClassification {
   hasMinedBlocks: boolean;
 }
 
-/** Keep in sync with `accountTypeWhere` in `account-type-filter.ts`. */
-export function classifyAccountAddress({
-  isHighSecurity,
-  isGuardian,
+/**
+ * A multisig is always transparent, although the indexer keeps it deposit-only.
+ * Keep in sync with `accountTypeWhere` in `account-type-filter.ts`.
+ */
+export function accountAddressType({
   isMultisig,
   isDepositOnly,
   hasMinedBlocks
-}: AccountAddressClassification): AccountType {
-  if (isMultisig) return 'multisig';
-  if (isHighSecurity) return 'high_security';
-  if (isGuardian) return 'guardian';
-  if (isDepositOnly === true) {
+}: Pick<
+  AccountAddressClassification,
+  'isMultisig' | 'isDepositOnly' | 'hasMinedBlocks'
+>): AccountAddressType {
+  if (!isMultisig && isDepositOnly === true) {
     return hasMinedBlocks ? 'encrypted' : 'potential_encrypted';
   }
 
   return 'transparent';
+}
+
+/** Roles in badge order. */
+export function accountRoles({
+  isMultisig,
+  isHighSecurity,
+  isGuardian
+}: Pick<
+  AccountAddressClassification,
+  'isMultisig' | 'isHighSecurity' | 'isGuardian'
+>): AccountRole[] {
+  const roles: AccountRole[] = [];
+  if (isMultisig) roles.push('multisig');
+  if (isHighSecurity) roles.push('high_security');
+  if (isGuardian) roles.push('guardian');
+  return roles;
 }

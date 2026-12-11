@@ -13,7 +13,8 @@ const badgeVariants = cva(
         immediate: 'border-gamboge/30 text-gamboge',
         reversible: 'border-glacier/30 text-glacier',
         miner: 'border-gamboge/20 text-gamboge/70',
-        weak: 'border-ember/30 text-ember'
+        weak: 'border-ember/30 text-ember',
+        neutral: 'border-muted-text/30 text-muted-text'
       }
     },
     defaultVariants: {

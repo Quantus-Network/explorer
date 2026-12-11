@@ -1,43 +1,22 @@
-import { classifyAccountAddress } from './classify-account-address';
+import {
+  type AccountAddressClassification,
+  accountAddressType,
+  accountRoles
+} from './classify-account-address';
 
-const standard = {
+const noRoles = {
   isHighSecurity: false,
   isGuardian: false,
   isMultisig: false
 };
-const transparent = {
-  ...standard,
-  isDepositOnly: false,
-  hasMinedBlocks: false
-};
 
-describe('classifyAccountAddress', () => {
-  it('classifies a standard deposit-only account that has mined as encrypted', () => {
-    expect(
-      classifyAccountAddress({
-        ...standard,
-        isDepositOnly: true,
-        hasMinedBlocks: true
-      })
-    ).toBe('encrypted');
-  });
-
-  it('classifies a standard deposit-only account that never mined as potentially encrypted', () => {
-    expect(
-      classifyAccountAddress({
-        ...standard,
-        isDepositOnly: true,
-        hasMinedBlocks: false
-      })
-    ).toBe('potential_encrypted');
-  });
-
+describe('accountAddressType', () => {
   it.each([true, false])(
-    'classifies a standard account that is not deposit-only as transparent (hasMinedBlocks: %p)',
+    'classifies an account that is not deposit-only as transparent (hasMinedBlocks: %p)',
     (hasMinedBlocks) => {
       expect(
-        classifyAccountAddress({
-          ...standard,
+        accountAddressType({
+          isMultisig: false,
           isDepositOnly: false,
           hasMinedBlocks
         })
@@ -45,67 +24,73 @@ describe('classifyAccountAddress', () => {
     }
   );
 
+  it('classifies a deposit-only account that never mined as potentially encrypted', () => {
+    expect(
+      accountAddressType({
+        isMultisig: false,
+        isDepositOnly: true,
+        hasMinedBlocks: false
+      })
+    ).toBe('potential_encrypted');
+  });
+
+  it('classifies a deposit-only account that has mined as encrypted', () => {
+    expect(
+      accountAddressType({
+        isMultisig: false,
+        isDepositOnly: true,
+        hasMinedBlocks: true
+      })
+    ).toBe('encrypted');
+  });
+
   it('classifies a missing account row as transparent', () => {
     expect(
-      classifyAccountAddress({
-        ...standard,
+      accountAddressType({
+        isMultisig: false,
         isDepositOnly: null,
         hasMinedBlocks: false
       })
     ).toBe('transparent');
   });
 
-  it.each([
-    ['multisig', { isMultisig: true }],
-    ['high_security', { isHighSecurity: true }],
-    ['guardian', { isGuardian: true }]
-  ] as const)('classifies a lone %s flag as that type', (type, flag) => {
-    expect(classifyAccountAddress({ ...transparent, ...flag })).toBe(type);
+  it('ignores Advanced and Guardian flags', () => {
+    const advancedGuardian: AccountAddressClassification = {
+      isMultisig: false,
+      isHighSecurity: true,
+      isGuardian: true,
+      isDepositOnly: true,
+      hasMinedBlocks: true
+    };
+
+    expect(accountAddressType(advancedGuardian)).toBe('encrypted');
   });
 
-  it('puts multisig ahead of advanced', () => {
+  it('classifies a multisig as transparent even when the indexer marks it deposit-only', () => {
     expect(
-      classifyAccountAddress({
-        ...transparent,
+      accountAddressType({
         isMultisig: true,
-        isHighSecurity: true
-      })
-    ).toBe('multisig');
-  });
-
-  it('puts advanced ahead of guardian', () => {
-    expect(
-      classifyAccountAddress({
-        ...transparent,
-        isHighSecurity: true,
-        isGuardian: true
-      })
-    ).toBe('high_security');
-  });
-
-  it('puts multisig ahead of every other flag', () => {
-    expect(
-      classifyAccountAddress({
-        ...transparent,
-        isMultisig: true,
-        isHighSecurity: true,
-        isGuardian: true
-      })
-    ).toBe('multisig');
-  });
-
-  it.each([
-    ['multisig', { isMultisig: true }],
-    ['high_security', { isHighSecurity: true }],
-    ['guardian', { isGuardian: true }]
-  ] as const)('puts %s ahead of the encrypted types', (type, flag) => {
-    expect(
-      classifyAccountAddress({
-        ...standard,
-        ...flag,
         isDepositOnly: true,
         hasMinedBlocks: true
       })
-    ).toBe(type);
+    ).toBe('transparent');
+  });
+});
+
+describe('accountRoles', () => {
+  it('gives an account without role flags no roles', () => {
+    expect(accountRoles(noRoles)).toEqual([]);
+  });
+
+  it('gives a lone guardian flag the guardian role', () => {
+    expect(accountRoles({ ...noRoles, isGuardian: true })).toEqual([
+      'guardian'
+    ]);
+  });
+
+  it('lists every role in badge order', () => {
+    expect(
+      accountRoles({ isMultisig: true, isHighSecurity: true, isGuardian: true })
+    ).toEqual(['multisig', 'high_security', 'guardian']);
   });
 });

@@ -10,8 +10,10 @@ import { cleanup, render, waitFor, within } from '@testing-library/react';
 import { JSDOM } from 'jsdom';
 
 import { NetworkProvider } from '@/components/common/network-provider/network-provider';
+import { KNOWN_ADDRESSES } from '@/constants/known-addresses';
 import type { AccountResponse, PendingTransferTotalsResponse } from '@/schemas';
 import { formatMonetaryValue } from '@/utils/formatter';
+import { getMultisigWalletHref } from '@/utils/get-multisig-wallet-href';
 
 import { AccountInformation } from './AccountInformation';
 
@@ -28,6 +30,21 @@ Object.assign(globalThis, {
   localStorage: dom.window.localStorage,
   IS_REACT_ACT_ENVIRONMENT: true
 });
+
+jest.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    to,
+    ...props
+  }: {
+    children: React.ReactNode;
+    to: string;
+  }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  )
+}));
 
 const ACCOUNT = 'qzAccount';
 const STORAGE_KEY = 'test-network';
@@ -66,7 +83,9 @@ const pendingTotals: PendingTransferTotalsResponse = {
 };
 
 const renderAccountInformation = (
-  respond: () => Promise<PendingTransferTotalsResponse>
+  respond: () => Promise<PendingTransferTotalsResponse>,
+  accountId: string = ACCOUNT,
+  query: QueryResult<AccountResponse> = accountQuery
 ) => {
   const client = new ApolloClient({
     cache: new InMemoryCache(),
@@ -87,7 +106,7 @@ const renderAccountInformation = (
   return render(
     <NetworkProvider storageKey={STORAGE_KEY}>
       <ApolloProvider client={client}>
-        <AccountInformation accountId={ACCOUNT} query={accountQuery} />
+        <AccountInformation accountId={accountId} query={query} />
       </ApolloProvider>
     </NetworkProvider>
   );
@@ -166,5 +185,60 @@ describe('AccountInformation balances', () => {
     expect(view.queryByText('Pending Inbound QTC')).toBeNull();
     expect(view.queryByText('Pending Outbound QTC')).toBeNull();
     view.unmount();
+  });
+});
+
+describe('AccountInformation account type', () => {
+  const respond = () => Promise.resolve(pendingTotals);
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('has no Tags row', () => {
+    localStorage.setItem(`quantus:checkphrase:${ACCOUNT}`, 'test phrase');
+
+    const view = renderAccountInformation(respond);
+
+    expect(view.getByText('Account type')).toBeTruthy();
+    expect(view.queryByText('Tags')).toBeNull();
+  });
+
+  it('shows the known-address name as a badge in the account type', () => {
+    const { address } = KNOWN_ADDRESSES.minting;
+    localStorage.setItem(`quantus:checkphrase:${address}`, 'test phrase');
+
+    const view = renderAccountInformation(respond, address, {
+      ...accountQuery,
+      data: {
+        ...accountQuery.data,
+        account: { ...accountQuery.data!.account!, id: address }
+      }
+    } as QueryResult<AccountResponse>);
+
+    expect(
+      within(row(view, 'Account type')).getByText('Minting Address')
+    ).toBeTruthy();
+  });
+
+  it('links the Multisig badge to the multisig wallet', () => {
+    localStorage.setItem(`quantus:checkphrase:${ACCOUNT}`, 'test phrase');
+
+    const view = renderAccountInformation(respond, ACCOUNT, {
+      ...accountQuery,
+      data: { ...accountQuery.data, multisig: { id: ACCOUNT } }
+    } as QueryResult<AccountResponse>);
+
+    const badge = within(row(view, 'Account type')).getByText('Multisig');
+    expect(badge.closest('a')?.getAttribute('href')).toBe(
+      getMultisigWalletHref(ACCOUNT)
+    );
+    expect(
+      within(row(view, 'Account type')).getByText('Transparent').closest('a')
+    ).toBeNull();
   });
 });

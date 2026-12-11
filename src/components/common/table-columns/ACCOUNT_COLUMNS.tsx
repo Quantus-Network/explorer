@@ -1,10 +1,7 @@
 import { createColumnHelper } from '@tanstack/react-table';
 
 import { AccountAddressCell } from '@/components/ui/composites/account-address-cell/AccountAddressCell';
-import {
-  AccountAddressLabel,
-  AccountTags
-} from '@/components/ui/composites/account-address-label/AccountAddressLabel';
+import { AccountAddressLabel } from '@/components/ui/composites/account-address-label/AccountAddressLabel';
 import { Info } from '@/components/ui/composites/info/Info';
 import { RESOURCES } from '@/constants/resources';
 import type { AccountListItem } from '@/schemas';
@@ -42,15 +39,10 @@ export const ACCOUNT_COLUMNS = [
           isMultisig={account.is_multisig}
           isDepositOnly={account.is_deposit_only}
           hasMinedBlocks={account.has_mined_blocks}
+          tags={knownAddressTags(account.id)}
         />
       );
     },
-    enableSorting: false
-  }),
-  columnHelper.accessor('id', {
-    id: 'tags',
-    header: 'Tags',
-    cell: (props) => <AccountTags tags={knownAddressTags(props.getValue())} />,
     enableSorting: false
   }),
   columnHelper.accessor('free', {

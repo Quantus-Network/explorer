@@ -9,31 +9,24 @@ import {
 } from './account-type-filter';
 import { EXCLUDE_REWARD_TRANSFERS } from './unified-transaction-filters';
 
-const STANDARD = {
-  is_high_security: { _eq: false },
-  is_guardian: { _eq: false },
-  is_multisig: { _eq: false }
-};
-
 describe('accountTypeWhere', () => {
-  it('matches only unflagged non-deposit-only accounts as transparent', () => {
+  it('matches every non-deposit-only account and every multisig as transparent', () => {
     expect(accountTypeWhere('transparent')).toEqual({
-      ...STANDARD,
-      is_deposit_only: { _eq: false }
+      _or: [{ is_deposit_only: { _eq: false } }, { is_multisig: { _eq: true } }]
     });
   });
 
-  it('matches unflagged deposit-only accounts without mined blocks as potential encrypted', () => {
+  it('matches non-multisig deposit-only accounts without mined blocks as potential encrypted', () => {
     expect(accountTypeWhere('potential_encrypted')).toEqual({
-      ...STANDARD,
+      is_multisig: { _eq: false },
       is_deposit_only: { _eq: true },
       has_mined_blocks: { _eq: false }
     });
   });
 
-  it('matches unflagged deposit-only accounts with mined blocks as encrypted', () => {
+  it('matches non-multisig deposit-only accounts with mined blocks as encrypted', () => {
     expect(accountTypeWhere('encrypted')).toEqual({
-      ...STANDARD,
+      is_multisig: { _eq: false },
       is_deposit_only: { _eq: true },
       has_mined_blocks: { _eq: true }
     });
@@ -45,18 +38,15 @@ describe('accountTypeWhere', () => {
     });
   });
 
-  it('excludes multisig accounts from high security', () => {
+  it('matches every high security account as high security', () => {
     expect(accountTypeWhere('high_security')).toEqual({
-      is_high_security: { _eq: true },
-      is_multisig: { _eq: false }
+      is_high_security: { _eq: true }
     });
   });
 
-  it('excludes high security and multisig accounts from guardian', () => {
+  it('matches every guardian account as guardian', () => {
     expect(accountTypeWhere('guardian')).toEqual({
-      is_guardian: { _eq: true },
-      is_high_security: { _eq: false },
-      is_multisig: { _eq: false }
+      is_guardian: { _eq: true }
     });
   });
 });

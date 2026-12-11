@@ -1,11 +1,7 @@
 import type { QueryResult } from '@apollo/client';
-import { Link } from '@tanstack/react-router';
 import * as React from 'react';
 
-import {
-  AccountAddressLabel,
-  AccountTags
-} from '@/components/ui/composites/account-address-label/AccountAddressLabel';
+import { AccountAddressLabel } from '@/components/ui/composites/account-address-label/AccountAddressLabel';
 import { DataList } from '@/components/ui/composites/data-list/DataList';
 import { InlineFetchError } from '@/components/ui/composites/fetch-error/FetchError';
 import { TextWithCopy } from '@/components/ui/composites/text-with-copy/TextWithCopy';
@@ -128,38 +124,17 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
         {
           label: 'Account type',
           key: 'isHighSecurity',
-          render: (_value, item) => {
-            const label = (
-              <AccountAddressLabel
-                isHighSecurity={item.isHighSecurity}
-                isGuardian={item.isGuardian}
-                isMultisig={item.isMultisig}
-                isDepositOnly={item.isDepositOnly}
-                hasMinedBlocks={item.hasMinedBlocks}
-              />
-            );
-
-            return item.isMultisig ? (
-              <Link
-                to={getMultisigWalletHref(accountId)}
-                className="hover:opacity-80"
-              >
-                {label}
-              </Link>
-            ) : (
-              label
-            );
-          }
-        },
-        {
-          label: 'Tags',
-          key: 'tags',
-          render: (value) =>
-            value.length > 0 ? (
-              <AccountTags tags={value} />
-            ) : (
-              <span className="text-muted-text">-</span>
-            )
+          render: (_value, item) => (
+            <AccountAddressLabel
+              isHighSecurity={item.isHighSecurity}
+              isGuardian={item.isGuardian}
+              isMultisig={item.isMultisig}
+              isDepositOnly={item.isDepositOnly}
+              hasMinedBlocks={item.hasMinedBlocks}
+              tags={item.tags}
+              multisigHref={getMultisigWalletHref(accountId)}
+            />
+          )
         },
         {
           label: 'Balance',
