@@ -1,7 +1,34 @@
 import type { QueryHookOptions } from '@apollo/client';
 import { gql, useQuery } from '@apollo/client';
 
-import type { ScheduledReversibleTransactionResponse } from '@/schemas';
+import type {
+  PendingTransferTotalsResponse,
+  ScheduledReversibleTransactionResponse
+} from '@/schemas';
+
+/** Sums of the account's PENDING reversible transfers, in and out. Self-transfers count in both. */
+export const GET_PENDING_TRANSFER_TOTALS = gql`
+  query GetPendingTransferTotals($id: String!) {
+    inbound: scheduled_reversible_transfer_aggregate(
+      where: { to_id: { _eq: $id }, status: { _eq: "PENDING" } }
+    ) {
+      aggregate {
+        sum {
+          amount
+        }
+      }
+    }
+    outbound: scheduled_reversible_transfer_aggregate(
+      where: { from_id: { _eq: $id }, status: { _eq: "PENDING" } }
+    ) {
+      aggregate {
+        sum {
+          amount
+        }
+      }
+    }
+  }
+`;
 
 export const scheduledReversibleTransactions = {
   getByTxId: () => {
@@ -45,5 +72,15 @@ export const scheduledReversibleTransactions = {
           }
         })
     };
-  }
+  },
+  getPendingTotals: () => ({
+    useQuery: (
+      id: string,
+      config?: QueryHookOptions<PendingTransferTotalsResponse>
+    ) =>
+      useQuery<PendingTransferTotalsResponse>(GET_PENDING_TRANSFER_TOTALS, {
+        ...config,
+        variables: { id }
+      })
+  })
 };

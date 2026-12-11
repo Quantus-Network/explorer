@@ -1,69 +1,96 @@
-import { classifyAccountAddress } from './classify-account-address';
+import {
+  type AccountAddressClassification,
+  accountAddressType,
+  accountRoles
+} from './classify-account-address';
 
-const standard = {
+const noRoles = {
   isHighSecurity: false,
   isGuardian: false,
   isMultisig: false
 };
 
-describe('classifyAccountAddress', () => {
-  it('classifies a standard deposit-only account that has mined as an encrypted address', () => {
-    expect(
-      classifyAccountAddress({
-        ...standard,
-        isDepositOnly: true,
-        hasMinedBlocks: true
-      })
-    ).toBe('Encrypted Address');
-  });
-
-  it('classifies a standard deposit-only account that never mined as a potential encrypted address', () => {
-    expect(
-      classifyAccountAddress({
-        ...standard,
-        isDepositOnly: true,
-        hasMinedBlocks: false
-      })
-    ).toBe('Potential Encrypted Address');
-  });
-
+describe('accountAddressType', () => {
   it.each([true, false])(
-    'classifies a standard account that is not deposit-only as a transparent address (hasMinedBlocks: %p)',
+    'classifies an account that is not deposit-only as transparent (hasMinedBlocks: %p)',
     (hasMinedBlocks) => {
       expect(
-        classifyAccountAddress({
-          ...standard,
+        accountAddressType({
+          isMultisig: false,
           isDepositOnly: false,
           hasMinedBlocks
         })
-      ).toBe('Transparent Address');
+      ).toBe('transparent');
     }
   );
 
-  it('classifies a missing account row as a transparent address', () => {
+  it('classifies a deposit-only account that never mined as potentially encrypted', () => {
     expect(
-      classifyAccountAddress({
-        ...standard,
+      accountAddressType({
+        isMultisig: false,
+        isDepositOnly: true,
+        hasMinedBlocks: false
+      })
+    ).toBe('potential_encrypted');
+  });
+
+  it('classifies a deposit-only account that has mined as encrypted', () => {
+    expect(
+      accountAddressType({
+        isMultisig: false,
+        isDepositOnly: true,
+        hasMinedBlocks: true
+      })
+    ).toBe('encrypted');
+  });
+
+  it('classifies a missing account row as transparent', () => {
+    expect(
+      accountAddressType({
+        isMultisig: false,
         isDepositOnly: null,
         hasMinedBlocks: false
       })
-    ).toBe('Transparent Address');
+    ).toBe('transparent');
   });
 
-  it.each([
-    { isHighSecurity: true, isGuardian: false, isMultisig: false },
-    { isHighSecurity: false, isGuardian: true, isMultisig: false },
-    { isHighSecurity: false, isGuardian: false, isMultisig: true }
-  ])(
-    'classifies a flagged account as a transparent address even when it is deposit-only and has mined',
-    (flags) => {
-      expect(
-        classifyAccountAddress({
-          ...flags,
-          isDepositOnly: true,
-          hasMinedBlocks: true
-        })
-      ).toBe('Transparent Address');
-    }
-  );
+  it('ignores Advanced and Guardian flags', () => {
+    const advancedGuardian: AccountAddressClassification = {
+      isMultisig: false,
+      isHighSecurity: true,
+      isGuardian: true,
+      isDepositOnly: true,
+      hasMinedBlocks: true
+    };
+
+    expect(accountAddressType(advancedGuardian)).toBe('encrypted');
+  });
+
+  it('classifies a multisig as transparent even when the indexer marks it deposit-only', () => {
+    expect(
+      accountAddressType({
+        isMultisig: true,
+        isDepositOnly: true,
+        hasMinedBlocks: true
+      })
+    ).toBe('transparent');
+  });
+});
+
+describe('accountRoles', () => {
+  it('gives an account without role flags no roles', () => {
+    expect(accountRoles(noRoles)).toEqual([]);
+  });
+
+  it('gives a lone guardian flag the guardian role', () => {
+    expect(accountRoles({ ...noRoles, isGuardian: true })).toEqual([
+      'guardian'
+    ]);
+  });
+
+  it('lists every role in badge order', () => {
+    expect(
+      accountRoles({ isMultisig: true, isHighSecurity: true, isGuardian: true })
+    ).toEqual(['multisig', 'high_security', 'guardian']);
+  });
 });

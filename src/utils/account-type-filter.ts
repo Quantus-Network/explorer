@@ -11,30 +11,29 @@ import {
 } from '@/constants/account-types';
 import { withExcludedRewardTransfers } from '@/utils/unified-transaction-filters';
 
-const STANDARD_ACCOUNT = {
-  is_high_security: { _eq: false },
-  is_guardian: { _eq: false },
-  is_multisig: { _eq: false }
-} as const satisfies Account_Bool_Exp;
-
 /**
- * Flags take priority: flagged accounts only match their flag types, and the
- * three address types only match unflagged accounts.
- * Keep in sync with `classifyAccountAddress`.
+ * Address types are exclusive, and a multisig is always transparent. Roles
+ * match on their own flag, so an account can match one address type and any
+ * number of roles. Keep in sync with `accountAddressType` and `accountRoles`.
  */
 export function accountTypeWhere(type: AccountType): Account_Bool_Exp {
   switch (type) {
     case 'transparent':
-      return { ...STANDARD_ACCOUNT, is_deposit_only: { _eq: false } };
+      return {
+        _or: [
+          { is_deposit_only: { _eq: false } },
+          { is_multisig: { _eq: true } }
+        ]
+      };
     case 'potential_encrypted':
       return {
-        ...STANDARD_ACCOUNT,
+        is_multisig: { _eq: false },
         is_deposit_only: { _eq: true },
         has_mined_blocks: { _eq: false }
       };
     case 'encrypted':
       return {
-        ...STANDARD_ACCOUNT,
+        is_multisig: { _eq: false },
         is_deposit_only: { _eq: true },
         has_mined_blocks: { _eq: true }
       };

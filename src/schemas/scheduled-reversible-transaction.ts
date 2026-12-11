@@ -13,3 +13,13 @@ export interface ScheduledReversibleTransaction
 export interface ScheduledReversibleTransactionResponse {
   scheduledReversibleTransactions: [ScheduledReversibleTransaction];
 }
+
+interface PendingSum {
+  /** Sum of pending amounts; null when no transfer is pending. */
+  aggregate: { sum: { amount: string | null } };
+}
+
+export interface PendingTransferTotalsResponse {
+  inbound: PendingSum;
+  outbound: PendingSum;
+}
