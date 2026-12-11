@@ -14,35 +14,12 @@ export interface ScheduledReversibleTransactionResponse {
   scheduledReversibleTransactions: [ScheduledReversibleTransaction];
 }
 
-interface RowTotal {
-  aggregate: { count: number };
+interface PendingSum {
+  /** Sum of pending amounts; null when no transfer is pending. */
+  aggregate: { sum: { amount: string | null } };
 }
 
-export interface PendingInboundTransfersCursors {
-  scheduled_after: string;
-  executed_after: string;
-  cancelled_after: string;
-}
-
-export interface PendingInboundTransfersVariables
-  extends PendingInboundTransfersCursors {
-  to_id: string;
-}
-
-export interface PendingInboundTransfersResponse {
-  scheduled: Pick<
-    gql.Scheduled_Reversible_Transfer,
-    'id' | 'amount' | 'from_id' | 'to_id'
-  >[];
-  executed: Pick<
-    gql.Executed_Reversible_Transfer,
-    'id' | 'scheduled_transfer_id'
-  >[];
-  cancelled: Pick<
-    gql.Cancelled_Reversible_Transfer,
-    'id' | 'scheduled_transfer_id'
-  >[];
-  scheduledTotal: RowTotal;
-  executedTotal: RowTotal;
-  cancelledTotal: RowTotal;
+export interface PendingTransferTotalsResponse {
+  inbound: PendingSum;
+  outbound: PendingSum;
 }

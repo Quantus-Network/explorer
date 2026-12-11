@@ -17,7 +17,7 @@ import { getMultisigWalletHref } from '@/utils/get-multisig-wallet-href';
 import { knownAddressTags } from '@/utils/known-address-display';
 
 import { accountBalanceOrZero } from './account-balance-or-zero';
-import { usePendingInbound } from './use-pending-inbound';
+import { usePendingTransfers } from './use-pending-transfers';
 
 export interface AccountInformationProps {
   accountId: string;
@@ -28,7 +28,7 @@ interface AccountDetailsInfo {
   id: string;
   tags: readonly string[];
   free: string;
-  reserved: string;
+  pendingOutbound?: bigint;
   pendingInbound?: bigint;
   transactions: number;
   miningRewards: number;
@@ -53,7 +53,7 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
     error: checksumError
   } = useChecksum(loading, accountId);
 
-  const pendingInbound = usePendingInbound(accountId);
+  const pending = usePendingTransfers(accountId);
 
   const stats = data?.accountStats;
   const transactions =
@@ -71,8 +71,8 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
       id: accountId,
       tags: knownAddressTags(accountId),
       free: accountBalanceOrZero(account?.free),
-      reserved: accountBalanceOrZero(account?.reserved),
-      pendingInbound: pendingInbound.amount,
+      pendingOutbound: pending.outbound,
+      pendingInbound: pending.inbound,
       transactions,
       miningRewards,
       checksum: checksum ?? '',
@@ -83,6 +83,21 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
       hasMinedBlocks: account?.has_mined_blocks ?? false
     }
   ];
+
+  const renderPending = (value: bigint | undefined, name: string) => {
+    if (pending.error) {
+      return (
+        <InlineFetchError
+          error={pending.error}
+          fallbackMessage={`${name} failed`}
+        />
+      );
+    }
+    if (value === undefined) {
+      return <Skeleton className="h-6 w-full" />;
+    }
+    return formatMonetaryValue(value);
+  };
 
   return (
     <DataList<AccountDetailsInfo>
@@ -156,33 +171,26 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
           ),
           tooltip: 'The amount of QTC available to spend.'
         },
-        {
-          label: 'Pending Outbound QTC',
-          key: 'reserved',
-          render: (value) => formatMonetaryValue(value),
-          tooltip:
-            'QTC that has been sent but not yet finalized. This may be due to a time lock transaction or other advanced security features enabled on this account. May also include refundable deposits for multisig or governance actions.'
-        },
-        {
-          label: 'Pending Inbound QTC',
-          key: 'pendingInbound',
-          render: (value) => {
-            if (pendingInbound.error) {
-              return (
-                <InlineFetchError
-                  error={pendingInbound.error}
-                  fallbackMessage="Pending inbound failed"
-                />
-              );
-            }
-            if (value === undefined) {
-              return <Skeleton className="h-6 w-full" />;
-            }
-            return formatMonetaryValue(value);
-          },
-          tooltip:
-            "QTC that has been sent to this address but not yet finalized. These funds were likely sent from an address with advanced security features and are not yet available in this account's balance."
-        },
+        ...(pending.supported
+          ? [
+              {
+                label: 'Pending Outbound QTC',
+                key: 'pendingOutbound' as const,
+                render: (value: bigint | undefined) =>
+                  renderPending(value, 'Pending outbound'),
+                tooltip:
+                  'QTC that has been sent but not yet finalized. This may be due to a time lock transaction or other advanced security features enabled on this account.'
+              },
+              {
+                label: 'Pending Inbound QTC',
+                key: 'pendingInbound' as const,
+                render: (value: bigint | undefined) =>
+                  renderPending(value, 'Pending inbound'),
+                tooltip:
+                  "QTC that has been sent to this address but not yet finalized. These funds were likely sent from an address with advanced security features and are not yet available in this account's balance."
+              }
+            ]
+          : []),
         {
           label: 'Transactions',
           key: 'transactions',

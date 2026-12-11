@@ -2,6 +2,7 @@ import type { QueryHookOptions } from '@apollo/client';
 import { gql, useQuery } from '@apollo/client';
 
 import type { Account_Bool_Exp } from '@/__generated__/graphql';
+import { DATA_POOL_INTERVAL } from '@/constants/data-pool-interval';
 import { QUERY_DEFAULT_LIMIT } from '@/constants/query-default-limit';
 import type { AccountSorts } from '@/constants/query-sorts';
 import type {
@@ -184,6 +185,7 @@ export const accounts = {
     return {
       useQuery: (id: string, config?: QueryHookOptions<AccountResponse>) =>
         useQuery<AccountResponse>(GET_ACCOUNT_BY_ID, {
+          pollInterval: DATA_POOL_INTERVAL,
           ...config,
           variables: {
             id

@@ -54,3 +54,12 @@ export function buildNetworks({
 
   return enableLocalNetwork ? { ...networks, ...LOCAL_NETWORK } : networks;
 }
+
+/** Networks whose indexer records a status on scheduled reversible transfers (planck runs an older indexer). */
+const PENDING_TRANSFER_STATUS_NETWORKS: ReadonlySet<string> = new Set([
+  'mainnet',
+  'local'
+]);
+
+export const hasPendingTransferStatus = (networkName: string) =>
+  PENDING_TRANSFER_STATUS_NETWORKS.has(networkName);
