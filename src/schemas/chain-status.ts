@@ -17,6 +17,13 @@ export interface ChainStatusResponse {
   status: ChainStatus;
 }
 
+export interface SupplyResponse {
+  status: {
+    total_supply: string;
+    circulating_supply: string;
+  } | null;
+}
+
 export interface AggregateCount {
   aggregate?: {
     count: number;

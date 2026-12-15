@@ -2,12 +2,17 @@ import type { QueryResult } from '@apollo/client';
 import * as React from 'react';
 
 import { AccountAddressLabel } from '@/components/ui/composites/account-address-label/AccountAddressLabel';
+import {
+  CIRCULATION_SHARE_UNMEASURABLE_NOTE,
+  CirculationShareValue
+} from '@/components/ui/composites/circulation-share/CirculationShareValue';
 import { DataList } from '@/components/ui/composites/data-list/DataList';
 import { InlineFetchError } from '@/components/ui/composites/fetch-error/FetchError';
 import { TextWithCopy } from '@/components/ui/composites/text-with-copy/TextWithCopy';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChecksum } from '@/hooks/useChecksum';
 import type { AccountResponse } from '@/schemas';
+import type { CirculationSupplyState } from '@/utils/circulation-share';
 import { formatMonetaryValue } from '@/utils/formatter';
 import { getMultisigWalletHref } from '@/utils/get-multisig-wallet-href';
 import { knownAddressTags } from '@/utils/known-address-display';
@@ -18,6 +23,7 @@ import { usePendingTransfers } from './use-pending-transfers';
 export interface AccountInformationProps {
   accountId: string;
   query: QueryResult<AccountResponse>;
+  supply: CirculationSupplyState;
 }
 
 interface AccountDetailsInfo {
@@ -38,7 +44,8 @@ interface AccountDetailsInfo {
 
 export const AccountInformation: React.FC<AccountInformationProps> = ({
   accountId,
-  query
+  query,
+  supply
 }) => {
   const { data, loading } = query;
   const account = data?.account;
@@ -145,6 +152,21 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
             </span>
           ),
           tooltip: 'The amount of QTC available to spend.'
+        },
+        {
+          label: 'Share of Circulation',
+          key: 'free',
+          render: (value: string, item) => (
+            <CirculationShareValue
+              accountId={item.id}
+              free={value}
+              isMultisig={item.isMultisig}
+              isDepositOnly={item.isDepositOnly}
+              hasMinedBlocks={item.hasMinedBlocks}
+              supply={supply}
+            />
+          ),
+          tooltip: `Balance as a percentage of the circulating QTC supply. ${CIRCULATION_SHARE_UNMEASURABLE_NOTE}`
         },
         ...(pending.supported
           ? [

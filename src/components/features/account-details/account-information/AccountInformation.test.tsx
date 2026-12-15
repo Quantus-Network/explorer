@@ -12,6 +12,7 @@ import { JSDOM } from 'jsdom';
 import { NetworkProvider } from '@/components/common/network-provider/network-provider';
 import { KNOWN_ADDRESSES } from '@/constants/known-addresses';
 import type { AccountResponse, PendingTransferTotalsResponse } from '@/schemas';
+import type { CirculationSupplyState } from '@/utils/circulation-share';
 import { formatMonetaryValue } from '@/utils/formatter';
 import { getMultisigWalletHref } from '@/utils/get-multisig-wallet-href';
 
@@ -77,6 +78,12 @@ const accountQuery = {
   }
 } as QueryResult<AccountResponse>;
 
+/** FREE is 12.345% of this circulating supply. */
+const supplyState: CirculationSupplyState = {
+  loading: false,
+  supply: { total: BigInt(10000000000000), circulating: BigInt(10000000000000) }
+};
+
 const pendingTotals: PendingTransferTotalsResponse = {
   inbound: { aggregate: { sum: { amount: PENDING_INBOUND } } },
   outbound: { aggregate: { sum: { amount: PENDING_OUTBOUND } } }
@@ -85,7 +92,8 @@ const pendingTotals: PendingTransferTotalsResponse = {
 const renderAccountInformation = (
   respond: () => Promise<PendingTransferTotalsResponse>,
   accountId: string = ACCOUNT,
-  query: QueryResult<AccountResponse> = accountQuery
+  query: QueryResult<AccountResponse> = accountQuery,
+  supply: CirculationSupplyState = supplyState
 ) => {
   const client = new ApolloClient({
     cache: new InMemoryCache(),
@@ -106,7 +114,11 @@ const renderAccountInformation = (
   return render(
     <NetworkProvider storageKey={STORAGE_KEY}>
       <ApolloProvider client={client}>
-        <AccountInformation accountId={accountId} query={query} />
+        <AccountInformation
+          accountId={accountId}
+          query={query}
+          supply={supply}
+        />
       </ApolloProvider>
     </NetworkProvider>
   );
@@ -240,5 +252,92 @@ describe('AccountInformation account type', () => {
     expect(
       within(row(view, 'Account type')).getByText('Transparent').closest('a')
     ).toBeNull();
+  });
+});
+
+describe('AccountInformation share of circulation', () => {
+  const respond = () => Promise.resolve(pendingTotals);
+
+  const withAccount = (
+    account: Partial<NonNullable<AccountResponse['account']>>
+  ) =>
+    ({
+      ...accountQuery,
+      data: {
+        ...accountQuery.data,
+        account: { ...accountQuery.data!.account!, ...account }
+      }
+    }) as QueryResult<AccountResponse>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem(`quantus:checkphrase:${ACCOUNT}`, 'test phrase');
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('shows a transparent account balance as a percent of circulating supply', () => {
+    const view = renderAccountInformation(respond);
+
+    expect(row(view, 'Share of Circulation').textContent).toContain('12.345%');
+  });
+
+  it('shows a dash and no percent for an encrypted account', () => {
+    const view = renderAccountInformation(
+      respond,
+      ACCOUNT,
+      withAccount({ is_deposit_only: true, has_mined_blocks: true })
+    );
+
+    const share = row(view, 'Share of Circulation');
+    expect(share.textContent).toContain('—');
+    expect(share.textContent).not.toContain('%');
+    // The explanation lives in the label tooltip, not in the value.
+    expect(share.querySelector('dd button')).toBeNull();
+    expect(share.querySelector('dt button')).not.toBeNull();
+  });
+
+  it('counts only the Vesting Contract balance above locked vesting', () => {
+    const { address } = KNOWN_ADDRESSES.vestingContract;
+    localStorage.setItem(`quantus:checkphrase:${address}`, 'test phrase');
+
+    // Locked vesting = 12e12 - 10e12 = 2e12, so (3e12 - 2e12) / 10e12 = 10%.
+    const view = renderAccountInformation(
+      respond,
+      address,
+      withAccount({ id: address, free: '3000000000000' }),
+      {
+        loading: false,
+        supply: {
+          total: BigInt(12000000000000),
+          circulating: BigInt(10000000000000)
+        }
+      }
+    );
+
+    expect(row(view, 'Share of Circulation').textContent).toContain('10%');
+  });
+
+  it('shows a skeleton in the row while the supply loads', () => {
+    const view = renderAccountInformation(respond, ACCOUNT, accountQuery, {
+      loading: true
+    });
+
+    const share = row(view, 'Share of Circulation');
+    expect(share.querySelector('.animate-pulse')).not.toBeNull();
+    expect(share.textContent).not.toContain('%');
+  });
+
+  it('shows an inline error in the row when the supply query fails', () => {
+    const view = renderAccountInformation(respond, ACCOUNT, accountQuery, {
+      loading: false,
+      error: new Error('supply down')
+    });
+
+    expect(
+      within(row(view, 'Share of Circulation')).getByRole('alert').textContent
+    ).toContain('supply down');
   });
 });

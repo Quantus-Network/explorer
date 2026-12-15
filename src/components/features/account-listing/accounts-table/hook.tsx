@@ -7,6 +7,7 @@ import type { AccountTypeFilterKey } from '@/constants/account-types';
 import { DATA_POOL_INTERVAL } from '@/constants/data-pool-interval';
 import { QUERY_DEFAULT_LIMIT } from '@/constants/query-default-limit';
 import type { AccountSorts } from '@/constants/query-sorts';
+import { useCirculationSupply } from '@/hooks/use-circulation-supply';
 import { useAccountTypeFilters } from '@/hooks/useAccountTypeFilters';
 import { useOrderBy } from '@/hooks/useOrderBy';
 import { useTableState } from '@/hooks/useTableState';
@@ -30,6 +31,7 @@ export const useAccountsTable = () => {
   } = useTableState(DEFAULT_ORDER_BY, QUERY_DEFAULT_LIMIT);
   const accountTypeFilters = useAccountTypeFilters(ACCOUNT_FILTER_KEYS);
   const accountTypeRule = accountTypeFilters.filters.account_type;
+  const circulationSupply = useCirculationSupply();
 
   const orderByObject = useOrderBy<AccountSorts>(orderBy ?? DEFAULT_ORDER_BY);
   const sortingValue = transformSortLiteral(orderBy);
@@ -88,7 +90,7 @@ export const useAccountsTable = () => {
       pagination: paginationValue
     },
     rowCount,
-    meta: { totalCountUnknown: isFiltered },
+    meta: { totalCountUnknown: isFiltered, circulationSupply },
     onSortingChange: handleChangeSorting,
     onPaginationChange: handleChangePagination,
     manualSorting: true,

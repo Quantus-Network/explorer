@@ -2,6 +2,10 @@ import { createColumnHelper } from '@tanstack/react-table';
 
 import { AccountAddressCell } from '@/components/ui/composites/account-address-cell/AccountAddressCell';
 import { AccountAddressLabel } from '@/components/ui/composites/account-address-label/AccountAddressLabel';
+import {
+  CIRCULATION_SHARE_UNMEASURABLE_NOTE,
+  CirculationShareValue
+} from '@/components/ui/composites/circulation-share/CirculationShareValue';
 import { Info } from '@/components/ui/composites/info/Info';
 import { RESOURCES } from '@/constants/resources';
 import type { AccountListItem } from '@/schemas';
@@ -73,5 +77,42 @@ export const ACCOUNT_COLUMNS = [
     cell: (props) => formatMonetaryValue(props.getValue(), 5),
     enableSorting: true,
     sortDescFirst: true
+  }),
+  columnHelper.display({
+    id: 'circulation_share',
+    header: () => (
+      <>
+        % of Circulation
+        <span
+          role="presentation"
+          className="flex"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Info>
+            Balance as a percentage of the circulating QTC supply.{' '}
+            {CIRCULATION_SHARE_UNMEASURABLE_NOTE}
+          </Info>
+        </span>
+      </>
+    ),
+    cell: (props) => {
+      const supply = props.table.options.meta?.circulationSupply;
+      if (!supply) {
+        throw new Error('ACCOUNT_COLUMNS needs meta.circulationSupply');
+      }
+      const account = props.row.original;
+
+      return (
+        <CirculationShareValue
+          accountId={account.id}
+          free={account.free}
+          isMultisig={account.is_multisig}
+          isDepositOnly={account.is_deposit_only}
+          hasMinedBlocks={account.has_mined_blocks}
+          supply={supply}
+        />
+      );
+    },
+    enableSorting: false
   })
 ];

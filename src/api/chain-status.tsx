@@ -5,7 +5,8 @@ import { useMemo } from 'react';
 import type {
   ChainStatusResponse,
   HomeChainStatsResponse,
-  HomeChainStatsVariables
+  HomeChainStatsVariables,
+  SupplyResponse
 } from '@/schemas';
 import { HOME_STATS_DAY_COUNT } from '@/utils/get-home-stats-day-windows';
 import { useGetRecentDateRange } from '@/utils/get-recent-date-range';
@@ -66,7 +67,19 @@ export const GET_HOME_STATS = gql`
   }
 `;
 
+export const GET_SUPPLY = gql`
+  query GetSupply {
+    status: chain_stats_by_pk(id: "global") {
+      total_supply
+      circulating_supply
+    }
+  }
+`;
+
 export const chainStatus = {
+  useGetSupply: (config?: QueryHookOptions<SupplyResponse>) =>
+    useQuery<SupplyResponse>(GET_SUPPLY, { ...config }),
+
   useGetStatus: (config?: QueryHookOptions) => {
     const GET_STATUS = gql`
       query GetStatus {

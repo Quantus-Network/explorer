@@ -4,10 +4,11 @@ import * as React from 'react';
 import useApiClient from '@/api';
 import { ContentContainer } from '@/components/ui/content-container';
 import { SectionContainer } from '@/components/ui/section-container';
+import { useCirculationSupply } from '@/hooks/use-circulation-supply';
 import { isUnknownAccountNotFound } from '@/utils/is-unknown-account-not-found';
 
-import { AccountDataTabs } from './AccountDataTabs';
 import { AccountInformation } from './account-information/AccountInformation';
+import { AccountDataTabs } from './AccountDataTabs';
 
 interface Props {
   id: string;
@@ -17,6 +18,7 @@ export const AccountDetails: React.FC<Props> = ({ id }) => {
   const api = useApiClient();
   const query = api.accounts.getById().useQuery(id);
   const { loading, data } = query;
+  const supply = useCirculationSupply();
 
   if (
     isUnknownAccountNotFound({
@@ -33,7 +35,7 @@ export const AccountDetails: React.FC<Props> = ({ id }) => {
       <ContentContainer className="flex flex-col gap-6">
         <h1 className="page-title">Account</h1>
 
-        <AccountInformation accountId={id} query={query} />
+        <AccountInformation accountId={id} query={query} supply={supply} />
 
         <AccountDataTabs
           accountId={id}

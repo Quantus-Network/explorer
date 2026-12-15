@@ -131,6 +131,8 @@ export const DataTable = ({
   const mobileTable = useReactTable({
     data: accumulatedData,
     columns: table.options.columns,
+    // Cells may read table meta (e.g. the accounts table's circulation supply).
+    meta: table.options.meta,
     getCoreRowModel: getCoreRowModel()
   });
 
