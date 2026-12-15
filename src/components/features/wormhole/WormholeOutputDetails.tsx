@@ -1,12 +1,14 @@
 import { notFound } from '@tanstack/react-router';
 
 import useApiClient from '@/api';
-import { DataList } from '@/components/ui/composites/data-list/DataList';
+import { TransactionNotIndexed } from '@/components/common/transaction-not-indexed/TransactionNotIndexed';
 import { AccountAddressCell } from '@/components/ui/composites/account-address-cell/AccountAddressCell';
+import { DataList } from '@/components/ui/composites/data-list/DataList';
 import { LinkWithCopy } from '@/components/ui/composites/link-with-copy/LinkWithCopy';
 import { TextWithCopy } from '@/components/ui/composites/text-with-copy/TextWithCopy';
 import { TimestampDisplay } from '@/components/ui/timestamp-display';
 import { RESOURCES } from '@/constants/resources';
+import { useIndexingStatus } from '@/hooks/use-indexing-status';
 import { formatBlockHeight, formatMonetaryValue } from '@/utils/formatter';
 
 interface WormholeOutputDetailsProps {
@@ -31,12 +33,34 @@ export const WormholeOutputInformation = ({
   id
 }: WormholeOutputDetailsProps) => {
   const api = useApiClient();
-  const { data, loading } = api.wormhole.getById().useQuery(id);
+  const { data, loading, error, refetch, startPolling, stopPolling } =
+    api.wormhole.getById().useQuery(id);
 
   const extrinsic = data?.wormholeExtrinsicById;
   const nullifiers = data?.wormholeNullifiers ?? [];
 
-  if (!loading && !extrinsic) throw notFound();
+  const indexingStatus = useIndexingStatus({
+    id,
+    loading,
+    found: !!extrinsic,
+    startPolling,
+    stopPolling
+  });
+
+  if (error) throw error;
+
+  if (indexingStatus === 'not-found') throw notFound();
+
+  if (indexingStatus === 'pending') {
+    return (
+      <TransactionNotIndexed
+        hash={id}
+        onCheckNow={() => {
+          refetch();
+        }}
+      />
+    );
+  }
 
   const outputs = extrinsic?.outputs ?? [];
   const showExitOutputs = loading || outputs.length > 0;
