@@ -99,6 +99,23 @@ describe('useIndexingStatus', () => {
     unmount();
   });
 
+  it('restarts polling when the pending id changes', () => {
+    const otherHash = `0x${'cd'.repeat(32)}`;
+    const { rerender, startPolling, stopPolling, unmount } = setup({
+      id: HASH,
+      loading: false,
+      found: false
+    });
+    expect(startPolling).toHaveBeenCalledTimes(1);
+
+    rerender({ id: otherHash, loading: false, found: false });
+
+    expect(stopPolling).toHaveBeenCalledTimes(1);
+    expect(startPolling).toHaveBeenCalledTimes(2);
+    expect(startPolling).toHaveBeenLastCalledWith(DATA_POOL_INTERVAL);
+    unmount();
+  });
+
   it('stops polling on unmount while pending', () => {
     const { stopPolling, unmount } = setup({
       id: HASH,

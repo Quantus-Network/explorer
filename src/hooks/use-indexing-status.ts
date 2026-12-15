@@ -33,12 +33,15 @@ export function useIndexingStatus({
 
   const isPending = status === 'pending';
 
+  // Keyed on id too: changing a query's variables can reset its poll interval
+  // (the wormhole query passes pollInterval: 0), and a cached pending result
+  // for the new id never passes through loading to restart it.
   React.useEffect(() => {
     if (!isPending) return;
 
     startPolling(DATA_POOL_INTERVAL);
     return () => stopPolling();
-  }, [isPending, startPolling, stopPolling]);
+  }, [id, isPending, startPolling, stopPolling]);
 
   return status;
 }
