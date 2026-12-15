@@ -1,8 +1,11 @@
 import { InlineFetchError } from '@/components/ui/composites/fetch-error/FetchError';
-import { Info } from '@/components/ui/composites/info/Info';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { CirculationSupplyState } from '@/utils/circulation-share';
 import { circulationShare } from '@/utils/circulation-share';
+
+/** Why encrypted accounts show a dash; shown in the field or column tooltip. */
+export const CIRCULATION_SHARE_UNMEASURABLE_NOTE =
+  'Encrypted and potentially encrypted addresses can hold less than their displayed balance, so their share can’t be measured and shows as —.';
 
 export interface CirculationShareValueProps {
   accountId: string;
@@ -39,15 +42,7 @@ export function CirculationShareValue({
   }
 
   if (share.status === 'unmeasurable') {
-    return (
-      <span className="inline-flex items-center gap-1 text-muted-text">
-        —
-        <Info>
-          Encrypted and potentially encrypted addresses can hold less than their
-          displayed balance, so their share can’t be measured.
-        </Info>
-      </span>
-    );
+    return <span className="text-muted-text">—</span>;
   }
 
   return <InlineFetchError>{share.message}</InlineFetchError>;

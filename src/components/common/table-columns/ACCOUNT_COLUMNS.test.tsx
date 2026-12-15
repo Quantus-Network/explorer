@@ -129,6 +129,33 @@ describe('ACCOUNT_COLUMNS % of Circulation', () => {
 
     expect(view.container.textContent).toContain('—');
     expect(view.container.textContent).not.toContain('%');
+    expect(view.container.querySelector('button')).toBeNull();
+  });
+
+  it('explains the column, encrypted accounts included, in a header tooltip', () => {
+    function CirculationShareHeader() {
+      const table = useReactTable({
+        data: [transparentAccount],
+        columns: ACCOUNT_COLUMNS,
+        getCoreRowModel: getCoreRowModel(),
+        meta: { circulationSupply: loadedSupply }
+      });
+      const header = table
+        .getHeaderGroups()[0]
+        ?.headers.find(({ column }) => column.id === 'circulation_share');
+      if (!header) throw new Error('No circulation share header');
+
+      return (
+        <div>
+          {flexRender(header.column.columnDef.header, header.getContext())}
+        </div>
+      );
+    }
+
+    const view = render(<CirculationShareHeader />);
+
+    expect(view.container.textContent).toContain('% of Circulation');
+    expect(view.container.querySelector('button')).not.toBeNull();
   });
 
   it('shows a skeleton while the supply loads', () => {

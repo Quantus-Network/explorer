@@ -294,6 +294,9 @@ describe('AccountInformation share of circulation', () => {
     const share = row(view, 'Share of Circulation');
     expect(share.textContent).toContain('—');
     expect(share.textContent).not.toContain('%');
+    // The explanation lives in the label tooltip, not in the value.
+    expect(share.querySelector('dd button')).toBeNull();
+    expect(share.querySelector('dt button')).not.toBeNull();
   });
 
   it('counts only the Vesting Contract balance above locked vesting', () => {

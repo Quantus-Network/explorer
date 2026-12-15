@@ -2,7 +2,10 @@ import { createColumnHelper } from '@tanstack/react-table';
 
 import { AccountAddressCell } from '@/components/ui/composites/account-address-cell/AccountAddressCell';
 import { AccountAddressLabel } from '@/components/ui/composites/account-address-label/AccountAddressLabel';
-import { CirculationShareValue } from '@/components/ui/composites/circulation-share/CirculationShareValue';
+import {
+  CIRCULATION_SHARE_UNMEASURABLE_NOTE,
+  CirculationShareValue
+} from '@/components/ui/composites/circulation-share/CirculationShareValue';
 import { Info } from '@/components/ui/composites/info/Info';
 import { RESOURCES } from '@/constants/resources';
 import type { AccountListItem } from '@/schemas';
@@ -77,7 +80,21 @@ export const ACCOUNT_COLUMNS = [
   }),
   columnHelper.display({
     id: 'circulation_share',
-    header: '% of Circulation',
+    header: () => (
+      <>
+        % of Circulation
+        <span
+          role="presentation"
+          className="flex"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Info>
+            Balance as a percentage of the circulating QTC supply.{' '}
+            {CIRCULATION_SHARE_UNMEASURABLE_NOTE}
+          </Info>
+        </span>
+      </>
+    ),
     cell: (props) => {
       const supply = props.table.options.meta?.circulationSupply;
       if (!supply) {

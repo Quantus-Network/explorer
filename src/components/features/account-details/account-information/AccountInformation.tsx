@@ -2,7 +2,10 @@ import type { QueryResult } from '@apollo/client';
 import * as React from 'react';
 
 import { AccountAddressLabel } from '@/components/ui/composites/account-address-label/AccountAddressLabel';
-import { CirculationShareValue } from '@/components/ui/composites/circulation-share/CirculationShareValue';
+import {
+  CIRCULATION_SHARE_UNMEASURABLE_NOTE,
+  CirculationShareValue
+} from '@/components/ui/composites/circulation-share/CirculationShareValue';
 import { DataList } from '@/components/ui/composites/data-list/DataList';
 import { InlineFetchError } from '@/components/ui/composites/fetch-error/FetchError';
 import { TextWithCopy } from '@/components/ui/composites/text-with-copy/TextWithCopy';
@@ -163,7 +166,7 @@ export const AccountInformation: React.FC<AccountInformationProps> = ({
               supply={supply}
             />
           ),
-          tooltip: 'Balance as a percentage of the circulating QTC supply.'
+          tooltip: `Balance as a percentage of the circulating QTC supply. ${CIRCULATION_SHARE_UNMEASURABLE_NOTE}`
         },
         ...(pending.supported
           ? [
