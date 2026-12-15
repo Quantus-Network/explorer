@@ -4,14 +4,16 @@ import * as React from 'react';
 
 import useApiClient from '@/api';
 import { EXTRINSIC_TRANSACTION_COLUMNS } from '@/components/common/table-columns/EXTRINSIC_TRANSACTION_COLUMNS';
+import { TransactionNotIndexed } from '@/components/common/transaction-not-indexed/TransactionNotIndexed';
 import { Badge } from '@/components/ui/badge';
+import { AccountAddressCell } from '@/components/ui/composites/account-address-cell/AccountAddressCell';
 import { DataList } from '@/components/ui/composites/data-list/DataList';
 import { DataTable } from '@/components/ui/composites/data-table/DataTable';
-import { AccountAddressCell } from '@/components/ui/composites/account-address-cell/AccountAddressCell';
 import { LinkWithCopy } from '@/components/ui/composites/link-with-copy/LinkWithCopy';
 import { TextWithCopy } from '@/components/ui/composites/text-with-copy/TextWithCopy';
 import { TimestampDisplay } from '@/components/ui/timestamp-display';
 import { RESOURCES } from '@/constants/resources';
+import { useIndexingStatus } from '@/hooks/use-indexing-status';
 import type { ExtrinsicDetail, ExtrinsicTransfer } from '@/schemas';
 import { formatBlockHeight, formatMonetaryValue } from '@/utils/formatter';
 import { isWormholeExtrinsic } from '@/utils/get-extrinsic-detail-path';
@@ -25,7 +27,8 @@ export const TransactionInformation: React.FC<TransactionInformationProps> = ({
 }) => {
   const api = useApiClient();
   const navigate = useNavigate();
-  const { data, loading } = api.transactions.getByHash().useQuery(hash);
+  const { data, loading, error, refetch, startPolling, stopPolling } =
+    api.transactions.getByHash().useQuery(hash);
 
   const transfers: ExtrinsicTransfer[] = React.useMemo(() => {
     if (!data) return [];
@@ -93,14 +96,31 @@ export const TransactionInformation: React.FC<TransactionInformationProps> = ({
     manualPagination: true
   });
 
-  if (
-    !loading &&
-    (!data ||
-      (data.extrinsics.length === 0 &&
-        data.transfersByExtrinsic.length === 0 &&
-        data.transfersById.length === 0))
-  ) {
-    throw notFound();
+  const indexingStatus = useIndexingStatus({
+    id: hash,
+    loading,
+    found:
+      !!data &&
+      (data.extrinsics.length > 0 ||
+        data.transfersByExtrinsic.length > 0 ||
+        data.transfersById.length > 0),
+    startPolling,
+    stopPolling
+  });
+
+  if (error) throw error;
+
+  if (indexingStatus === 'not-found') throw notFound();
+
+  if (indexingStatus === 'pending') {
+    return (
+      <TransactionNotIndexed
+        hash={hash}
+        onCheckNow={() => {
+          refetch();
+        }}
+      />
+    );
   }
 
   if (isRedirectingToWormhole) {

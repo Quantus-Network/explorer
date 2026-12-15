@@ -2,12 +2,14 @@ import { notFound } from '@tanstack/react-router';
 import * as React from 'react';
 
 import useApiClient from '@/api';
-import { DataList } from '@/components/ui/composites/data-list/DataList';
+import { TransactionNotIndexed } from '@/components/common/transaction-not-indexed/TransactionNotIndexed';
 import { AccountAddressCell } from '@/components/ui/composites/account-address-cell/AccountAddressCell';
+import { DataList } from '@/components/ui/composites/data-list/DataList';
 import { LinkWithCopy } from '@/components/ui/composites/link-with-copy/LinkWithCopy';
 import { TextWithCopy } from '@/components/ui/composites/text-with-copy/TextWithCopy';
 import { TimestampDisplay } from '@/components/ui/timestamp-display';
 import { RESOURCES } from '@/constants/resources';
+import { useIndexingStatus } from '@/hooks/use-indexing-status';
 import type { CancelledReversibleTransactionResponse } from '@/schemas';
 import { formatBlockHeight, formatMonetaryValue } from '@/utils/formatter';
 
@@ -22,12 +24,31 @@ export const CancelledReversibleTransactionInformation: React.FC<
   CancelledReversibleTransactionInformationProps
 > = ({ txId }) => {
   const api = useApiClient();
-  const { data, loading } = api.cancelledReversibleTransactions
-    .getByTxId()
-    .useQuery(txId);
+  const { data, loading, error, refetch, startPolling, stopPolling } =
+    api.cancelledReversibleTransactions.getByTxId().useQuery(txId);
 
-  if (!loading && (!data || data.cancelledReversibleTransactions.length !== 1))
-    throw notFound();
+  const indexingStatus = useIndexingStatus({
+    id: txId,
+    loading,
+    found: data?.cancelledReversibleTransactions.length === 1,
+    startPolling,
+    stopPolling
+  });
+
+  if (error) throw error;
+
+  if (indexingStatus === 'not-found') throw notFound();
+
+  if (indexingStatus === 'pending') {
+    return (
+      <TransactionNotIndexed
+        hash={txId}
+        onCheckNow={() => {
+          refetch();
+        }}
+      />
+    );
+  }
 
   const tx = data?.cancelledReversibleTransactions[0];
 
