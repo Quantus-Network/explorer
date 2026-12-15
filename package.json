@@ -6,7 +6,7 @@
     "dev": "vite --port 3100",
     "start": "vite --port 3100",
     "build": "vite build && tsc",
-    "test": "jest",
+    "test": "bun test --isolate",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",
     "storybook:serve": "http-server storybook-static --port 6006 --silent",
