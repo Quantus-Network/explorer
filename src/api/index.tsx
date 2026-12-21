@@ -6,6 +6,7 @@ import { cancelledReversibleTransactions } from './cancelled-reversible-transact
 import { chainStatus } from './chain-status';
 import { errors } from './errors';
 import { executedReversibleTransactions } from './executed-reversible-transactions';
+import { extrinsics } from './extrinsics';
 import { highSecuritySets } from './high-security-sets';
 import { minerLeaderboard } from './miner-leaderboard';
 import { minerRewards } from './miner-rewards';
@@ -32,6 +33,7 @@ const useApiClient = () => {
     accounts,
     chainStatus,
     errors,
+    extrinsics,
     transactions,
     unifiedTransactions,
     scheduledReversibleTransactions,

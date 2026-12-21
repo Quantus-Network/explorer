@@ -92,3 +92,35 @@ describe('WormholeOutputInformation indexing state', () => {
     expect(view.queryByText('Not indexed yet')).toBeNull();
   });
 });
+
+describe('WormholeOutputInformation raw bytes and mortality', () => {
+  it('shows neither, since the indexer stores no wormhole proofs', async () => {
+    const view = renderIndexerPage(<WormholeOutputInformation id={HASH} />, [
+      {
+        wormholeExtrinsicById: {
+          id: HASH,
+          extrinsic: {
+            id: OTHER_HASH,
+            pallet: 'Wormhole',
+            call: 'verify_public_batch'
+          },
+          total_amount: '1000',
+          output_count: 0,
+          timestamp: '2026-12-15T00:00:00.000Z',
+          block: {
+            id: 'block-42',
+            height: 42,
+            hash: '0xblock',
+            timestamp: '2026-12-15T00:00:00.000Z'
+          },
+          outputs: []
+        },
+        wormholeNullifiers: []
+      }
+    ]);
+
+    await view.findByText(OTHER_HASH);
+    expect(view.queryByText('Mortality')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Raw transaction' })).toBeNull();
+  });
+});

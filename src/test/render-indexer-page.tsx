@@ -14,6 +14,7 @@ import {
   RouterProvider
 } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
+import { print } from 'graphql';
 import { JSDOM } from 'jsdom';
 import type { ReactNode } from 'react';
 
@@ -71,6 +72,7 @@ export function renderIndexerPage(
 
   const queue = [...responses];
   const requests: Record<string, unknown>[] = [];
+  const queries: string[] = [];
 
   const client = new ApolloClient({
     cache: new InMemoryCache(),
@@ -78,6 +80,7 @@ export function renderIndexerPage(
       (operation) =>
         new Observable((observer) => {
           requests.push(operation.variables);
+          queries.push(print(operation.query));
           const response = queue.shift();
           if (!response) {
             observer.error(new Error('No indexer response queued'));
@@ -117,5 +120,5 @@ export function renderIndexerPage(
     </ApolloProvider>
   );
 
-  return { ...view, requests };
+  return { ...view, requests, queries };
 }

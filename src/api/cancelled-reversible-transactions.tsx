@@ -3,8 +3,10 @@ import { gql, useQuery } from '@apollo/client';
 
 import type { CancelledReversibleTransactionResponse } from '@/schemas';
 
+import { mortalityFields } from './extrinsics';
+
 export const cancelledReversibleTransactions = {
-  getByTxId: () => {
+  getByTxId: (networkName: string) => {
     const QUERY = gql`
       query GetCancelledReversibleTransactionByTxId($tx_id: String!) {
         cancelledReversibleTransactions: cancelled_reversible_transfer(
@@ -22,6 +24,7 @@ export const cancelledReversibleTransactions = {
             id
             pallet
             call
+            ${mortalityFields(networkName)}
           }
           scheduledTransfer {
             amount

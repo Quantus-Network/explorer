@@ -3,8 +3,10 @@ import { gql, useQuery } from '@apollo/client';
 
 import type { ExtrinsicDetailResponse } from '@/schemas';
 
+import { mortalityFields } from './extrinsics';
+
 export const transactions = {
-  getByHash: () => {
+  getByHash: (networkName: string) => {
     const QUERY = gql`
       query GetExtrinsicByHash($hash: String!) {
         extrinsics: extrinsic(where: { id: { _eq: $hash } }) {
@@ -15,6 +17,7 @@ export const transactions = {
           fee
           timestamp
           index_in_block
+          ${mortalityFields(networkName)}
           signer {
             id
           }
@@ -46,6 +49,7 @@ export const transactions = {
             fee
             timestamp
             index_in_block
+            ${mortalityFields(networkName)}
             signer {
               id
             }
@@ -75,6 +79,7 @@ export const transactions = {
             fee
             timestamp
             index_in_block
+            ${mortalityFields(networkName)}
             signer {
               id
             }

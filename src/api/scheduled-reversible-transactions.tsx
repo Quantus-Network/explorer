@@ -6,6 +6,8 @@ import type {
   ScheduledReversibleTransactionResponse
 } from '@/schemas';
 
+import { mortalityFields } from './extrinsics';
+
 /** Sums of the account's PENDING reversible transfers, in and out. Self-transfers count in both. */
 export const GET_PENDING_TRANSFER_TOTALS = gql`
   query GetPendingTransferTotals($id: String!) {
@@ -31,7 +33,7 @@ export const GET_PENDING_TRANSFER_TOTALS = gql`
 `;
 
 export const scheduledReversibleTransactions = {
-  getByTxId: () => {
+  getByTxId: (networkName: string) => {
     const QUERY = gql`
       query GetScheduledReversibleTransactionByTxId($tx_id: String!) {
         scheduledReversibleTransactions: scheduled_reversible_transfer(
@@ -41,6 +43,7 @@ export const scheduledReversibleTransactions = {
             id
             pallet
             call
+            ${mortalityFields(networkName)}
           }
           amount
           timestamp

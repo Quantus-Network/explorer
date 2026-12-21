@@ -28,3 +28,34 @@ describe('ExecutedReversibleTransactionInformation indexing state', () => {
     expect(view.queryByText('Not indexed yet')).toBeNull();
   });
 });
+
+describe('ExecutedReversibleTransactionInformation raw bytes and mortality', () => {
+  it('shows neither, since the scheduler runs it without a transaction', async () => {
+    const view = renderIndexerPage(
+      <ExecutedReversibleTransactionInformation txId={HASH} />,
+      [
+        {
+          executedReversibleTransactions: [
+            {
+              tx_id: HASH,
+              timestamp: '2026-12-15T00:00:00.000Z',
+              result: 'Ok',
+              block: { height: 42 },
+              scheduledTransfer: {
+                amount: '1000',
+                fee: '10',
+                scheduled_at: '2026-12-15T00:00:00.000Z',
+                from: { id: 'qzFrom' },
+                to: { id: 'qzTo' }
+              }
+            }
+          ]
+        }
+      ]
+    );
+
+    await view.findAllByText(HASH);
+    expect(view.queryByText('Mortality')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Raw transaction' })).toBeNull();
+  });
+});
