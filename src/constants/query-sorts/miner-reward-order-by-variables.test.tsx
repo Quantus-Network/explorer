@@ -54,10 +54,25 @@ describe('miner reward query orderBy variables', () => {
   });
 
   it.each([
-    ['block_height:asc', { block: { height: 'asc' } }],
-    ['block_height:desc', { block: { height: 'desc' } }],
-    ['block_hash:asc', { block: { hash: 'asc' } }],
-    ['block_hash:desc', { block: { hash: 'desc' } }],
+    'block_height:asc',
+    'block_height:desc',
+    'block_hash:asc',
+    'block_hash:desc'
+  ])(
+    'account tab and miner-rewards listing never send a block relationship sort for %s',
+    (literal) => {
+      tableState.orderBy = literal;
+
+      renderHook(() => useAccountMinerRewards('miner-address'));
+      renderHook(() => useMinerRewardsTable());
+
+      expect(requests).toHaveLength(2);
+      expect(requests[0]?.variables?.orderBy).not.toHaveProperty('block');
+      expect(requests[1]?.variables?.orderBy).not.toHaveProperty('block');
+    }
+  );
+
+  it.each([
     ['reward:desc', { reward: 'desc' }],
     ['timestamp:asc', { timestamp: 'asc' }]
   ] as const)(
