@@ -2,12 +2,12 @@ import { transformMinerRewardOrderBy } from './miner-rewards';
 
 describe('miner reward orderBy variables', () => {
   it.each([
-    ['block_height:asc', { block: { height: 'asc' } }],
-    ['block_height:desc', { block: { height: 'desc' } }],
-    ['block_hash:asc', { block: { hash: 'asc' } }],
-    ['block_hash:desc', { block: { hash: 'desc' } }]
+    ['block_height:asc', { block_height: 'asc' }],
+    ['block_height:desc', { block_height: 'desc' }],
+    ['block_hash:asc', { block_hash: 'asc' }],
+    ['block_hash:desc', { block_hash: 'desc' }]
   ] as const)(
-    'maps the %s header sort onto the block relationship',
+    'passes the unsupported %s sort through unmapped, for the indexer to reject',
     (literal, expected) => {
       expect(transformMinerRewardOrderBy(literal)).toEqual(expected);
     }

@@ -23,7 +23,7 @@ export const MINER_REWARD_COLUMNS = [
         text={formatTxAddress(props.getValue() ?? '-')}
       />
     ),
-    enableSorting: true
+    enableSorting: false
   }),
   columnHelper.accessor('block.height', {
     id: 'block_height',
@@ -35,7 +35,7 @@ export const MINER_REWARD_COLUMNS = [
         numeric
       />
     ),
-    enableSorting: true
+    enableSorting: false
   }),
   columnHelper.accessor('miner.id', {
     id: 'miner',

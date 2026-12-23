@@ -63,3 +63,12 @@ const PENDING_TRANSFER_STATUS_NETWORKS: ReadonlySet<string> = new Set([
 
 export const hasPendingTransferStatus = (networkName: string) =>
   PENDING_TRANSFER_STATUS_NETWORKS.has(networkName);
+
+/** Networks whose indexer stores the raw bytes and mortality of extrinsics (planck runs an older indexer). */
+const EXTRINSIC_RAW_NETWORKS: ReadonlySet<string> = new Set([
+  'mainnet',
+  'local'
+]);
+
+export const hasExtrinsicRaw = (networkName: string) =>
+  EXTRINSIC_RAW_NETWORKS.has(networkName);

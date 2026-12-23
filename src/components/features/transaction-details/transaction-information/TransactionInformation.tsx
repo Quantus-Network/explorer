@@ -3,6 +3,8 @@ import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import * as React from 'react';
 
 import useApiClient from '@/api';
+import { useNetwork } from '@/components/common/network-provider/network-provider';
+import { RawTransaction } from '@/components/common/raw-transaction/RawTransaction';
 import { EXTRINSIC_TRANSACTION_COLUMNS } from '@/components/common/table-columns/EXTRINSIC_TRANSACTION_COLUMNS';
 import { TransactionNotIndexed } from '@/components/common/transaction-not-indexed/TransactionNotIndexed';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +17,7 @@ import { TimestampDisplay } from '@/components/ui/timestamp-display';
 import { RESOURCES } from '@/constants/resources';
 import { useIndexingStatus } from '@/hooks/use-indexing-status';
 import type { ExtrinsicDetail, ExtrinsicTransfer } from '@/schemas';
+import { formatMortality } from '@/utils/format-mortality';
 import { formatBlockHeight, formatMonetaryValue } from '@/utils/formatter';
 import { isWormholeExtrinsic } from '@/utils/get-extrinsic-detail-path';
 
@@ -26,9 +29,10 @@ export const TransactionInformation: React.FC<TransactionInformationProps> = ({
   hash
 }) => {
   const api = useApiClient();
+  const { networkName } = useNetwork();
   const navigate = useNavigate();
   const { data, loading, error, refetch, startPolling, stopPolling } =
-    api.transactions.getByHash().useQuery(hash);
+    api.transactions.getByHash(networkName).useQuery(hash);
 
   const transfers: ExtrinsicTransfer[] = React.useMemo(() => {
     if (!data) return [];
@@ -232,9 +236,24 @@ export const TransactionInformation: React.FC<TransactionInformationProps> = ({
                   {value ? 'Success' : 'Failed'}
                 </Badge>
               )
-          }
+          },
+          ...(extrinsic?.mortality
+            ? [
+                {
+                  label: 'Mortality',
+                  key: 'mortality' as const,
+                  render: () => (
+                    <span className="break-normal">
+                      {formatMortality(extrinsic)}
+                    </span>
+                  )
+                }
+              ]
+            : [])
         ]}
       />
+
+      {extrinsic && <RawTransaction extrinsicId={extrinsic.id} />}
 
       {transfers.length > 0 && (
         <DataTable

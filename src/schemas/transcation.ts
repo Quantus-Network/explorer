@@ -1,4 +1,5 @@
 import type * as gql from '../__generated__/graphql';
+import type { MaybeExtrinsicMortality } from './extrinsic-mortality';
 
 export interface Transaction
   extends Omit<gql.Transfer, 'id' | 'from' | 'to' | 'block' | 'event'> {
@@ -8,7 +9,7 @@ export interface Transaction
 }
 
 // Extrinsic detail response (for /transactions/{hash} page)
-export interface ExtrinsicDetail {
+export type ExtrinsicDetail = MaybeExtrinsicMortality & {
   id: string;
   pallet: string;
   call: string;
@@ -18,7 +19,7 @@ export interface ExtrinsicDetail {
   indexInBlock: number;
   signer: { id: string } | null;
   block: { height: number };
-}
+};
 
 export interface ExtrinsicTransfer {
   id: string;

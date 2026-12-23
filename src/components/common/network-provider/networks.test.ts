@@ -1,5 +1,5 @@
 import { NETWORKS } from './network-provider';
-import { buildNetworks } from './networks';
+import { buildNetworks, hasExtrinsicRaw } from './networks';
 
 const MAINNET = 'https://sqm.quantus.com/v1/graphql';
 const PLANCK = 'https://sub2.quantus.com/v1/graphql';
@@ -78,5 +78,13 @@ describe('buildNetworks', () => {
 describe('NETWORKS outside a Vite dev server', () => {
   it('points mainnet and planck at the public GraphQL endpoints', () => {
     expect(NETWORKS).toMatchObject({ mainnet: MAINNET, planck: PLANCK });
+  });
+});
+
+describe('hasExtrinsicRaw', () => {
+  it('covers the networks whose indexer stores raw bytes and mortality', () => {
+    expect(hasExtrinsicRaw('mainnet')).toBe(true);
+    expect(hasExtrinsicRaw('local')).toBe(true);
+    expect(hasExtrinsicRaw('planck')).toBe(false);
   });
 });

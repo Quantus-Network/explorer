@@ -54,10 +54,25 @@ describe('miner reward query orderBy variables', () => {
   });
 
   it.each([
-    ['block_height:asc', { block: { height: 'asc' } }],
-    ['block_height:desc', { block: { height: 'desc' } }],
-    ['block_hash:asc', { block: { hash: 'asc' } }],
-    ['block_hash:desc', { block: { hash: 'desc' } }],
+    ['block_height:asc', { block_height: 'asc' }],
+    ['block_height:desc', { block_height: 'desc' }],
+    ['block_hash:asc', { block_hash: 'asc' }],
+    ['block_hash:desc', { block_hash: 'desc' }]
+  ] as const)(
+    'account tab and miner-rewards listing send the unsupported %s sort unmapped, for the indexer to reject',
+    (literal, expected) => {
+      tableState.orderBy = literal;
+
+      renderHook(() => useAccountMinerRewards('miner-address'));
+      renderHook(() => useMinerRewardsTable());
+
+      expect(requests).toHaveLength(2);
+      expect(requests[0]?.variables?.orderBy).toEqual(expected);
+      expect(requests[1]?.variables?.orderBy).toEqual(expected);
+    }
+  );
+
+  it.each([
     ['reward:desc', { reward: 'desc' }],
     ['timestamp:asc', { timestamp: 'asc' }]
   ] as const)(
