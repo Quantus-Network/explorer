@@ -1,4 +1,4 @@
-import { ChevronDown, Copy } from 'lucide-react';
+import { Check, ChevronDown, Copy } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { useCopyToClipboard } from 'usehooks-ts';
@@ -23,65 +23,44 @@ const byteaToHex = (bytea: string) => {
   return `0x${bytea.slice(2)}`;
 };
 
-const RawTransactionContent: React.FC<RawTransactionProps> = ({
-  extrinsicId
-}) => {
-  const api = useApiClient();
-  const { data, loading, error, refetch } = api.extrinsics
-    .getRaw()
-    .useQuery(extrinsicId, { notifyOnNetworkStatusChange: true });
+const COPIED_MS = 1600;
+
+const CopyRawButton: React.FC<{ hex: string }> = ({ hex }) => {
   const [, copy] = useCopyToClipboard();
+  const [copiedAt, setCopiedAt] = React.useState<number | null>(null);
 
-  if (loading) return <Skeleton className="h-24" />;
-
-  if (error) {
-    return (
-      <div className="flex items-center gap-3">
-        <InlineFetchError error={error} />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            // A failed retry is shown through `error`.
-            refetch().catch(() => {});
-          }}
-        >
-          Retry
-        </Button>
-      </div>
-    );
-  }
-
-  const raw = data?.extrinsic?.raw;
-  if (!raw) {
-    return (
-      <InlineFetchError error="The indexer has no raw bytes for this transaction" />
-    );
-  }
-
-  const hex = byteaToHex(raw);
+  React.useEffect(() => {
+    if (copiedAt === null) return undefined;
+    const timer = setTimeout(() => setCopiedAt(null), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copiedAt]);
 
   const copyRaw = () =>
     copy(hex).then((copied) => {
-      if (copied) toast.success('Raw transaction copied!');
-      else toast.error('Failed to copy!');
+      if (copied) {
+        setCopiedAt(Date.now());
+        toast.success('Raw transaction copied!');
+      } else {
+        setCopiedAt(null);
+        toast.error('Failed to copy!');
+      }
     });
 
   return (
-    <div className="flex flex-col gap-3">
-      <Button
-        variant="outline"
-        size="sm"
-        className="self-end"
-        onClick={copyRaw}
-      >
-        <Copy />
-        Copy
-      </Button>
-      <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap break-all border border-border-subtle bg-surface-2 p-3 font-mono text-xs text-content">
-        {hex}
-      </pre>
-    </div>
+    <button
+      type="button"
+      onClick={copyRaw}
+      className="flex shrink-0 cursor-pointer items-center gap-2 border-l border-border-subtle px-5 font-mono text-[12px] text-muted-text hover:text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      {copiedAt === null ? (
+        <Copy className="size-3.5" />
+      ) : (
+        <Check className="size-3.5 text-sage" />
+      )}
+      <span className="sr-only sm:not-sr-only">
+        {copiedAt === null ? 'Copy' : 'Copied'}
+      </span>
+    </button>
   );
 };
 
@@ -92,29 +71,88 @@ export const RawTransaction: React.FC<RawTransactionProps> = ({
   const { networkName } = useNetwork();
   const [open, setOpen] = React.useState(false);
   const contentId = React.useId();
+  const api = useApiClient();
+  const { data, loading, error, refetch } = api.extrinsics
+    .getRaw()
+    .useQuery(extrinsicId, { skip: !open, notifyOnNetworkStatusChange: true });
 
   if (!hasExtrinsicRaw(networkName)) return null;
 
+  const raw = open && !loading && !error ? data?.extrinsic?.raw : undefined;
+  const hex = raw ? byteaToHex(raw) : undefined;
+
+  const renderContent = () => {
+    if (hex) {
+      return (
+        <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap break-all px-5 py-3.5 font-mono text-xs leading-[18px] text-muted-text">
+          {hex}
+        </pre>
+      );
+    }
+
+    if (loading) {
+      return (
+        <div className="px-5 py-3">
+          <Skeleton className="h-24" />
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <div className="flex items-center gap-3 px-5 py-3">
+          <InlineFetchError error={error} />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              // A failed retry is shown through `error`.
+              refetch().catch(() => {});
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="px-5 py-3">
+        <InlineFetchError error="The indexer has no raw bytes for this transaction" />
+      </div>
+    );
+  };
+
   return (
     <div className="border border-border-subtle bg-surface">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={contentId}
-        onClick={() => setOpen(!open)}
-        className="flex w-full cursor-pointer items-center justify-between px-5 py-3 font-mono text-[12px] text-muted-text hover:text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        Raw transaction
-        <ChevronDown
-          className={cn('size-4 transition-transform', open && 'rotate-180')}
-        />
-      </button>
+      <div className="flex min-h-11 items-stretch">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={contentId}
+          onClick={() => setOpen(!open)}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 whitespace-nowrap px-5 font-mono text-[12px] text-muted-text hover:text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <ChevronDown
+            className={cn(
+              'size-3.5 shrink-0 transition-transform',
+              open && 'rotate-180'
+            )}
+          />
+          Raw transaction
+          {hex && (
+            <span className="text-[11px]">
+              · {((hex.length - 2) / 2).toLocaleString()} bytes
+            </span>
+          )}
+        </button>
+
+        {hex && <CopyRawButton hex={hex} />}
+      </div>
 
       <div id={contentId} hidden={!open}>
         {open && (
-          <div className="border-t border-border-subtle px-5 py-3">
-            <RawTransactionContent extrinsicId={extrinsicId} />
-          </div>
+          <div className="border-t border-border-subtle">{renderContent()}</div>
         )}
       </div>
     </div>
